@@ -25,6 +25,8 @@
 
   Custom scripts are stored in the browser (localStorage) — no device
   storage is involved, so they live on the phone that created them.
+  Script tab → Export / Import moves them between phones as one JSON file
+  (format documented next to exportScripts() below).
 -->
 <html lang="en">
 <head>
@@ -396,7 +398,10 @@
       <div id="scriptbar" class="slotbar"></div>
       <div class="pane-head">
         <span class="pane-title">Scripts</span>
+        <button id="importBtn" class="btn-ghost sm" title="Import scripts from one or more .json/.txt files">Import</button>
+        <button id="exportBtn" class="btn-ghost sm" title="Download all scripts as one .json file">Export</button>
         <button id="newScriptBtn" class="btn-ghost sm">＋ New</button>
+        <input id="importFile" type="file" accept=".json,.txt,application/json,text/plain" multiple hidden>
       </div>
       <div id="scriptCards"></div>
       <div id="scriptsEmpty" class="empty">No scripts yet — tap <b>＋ New</b> to create one.</div>
@@ -1031,6 +1036,87 @@ document.getElementById('restoreBtn').onclick = () => {
   scripts = scripts.concat(seedCopies());
   persist(); renderScriptList();
   toast('example scripts added');
+};
+
+/* ---- export / import (many scripts at once) ----
+ * Export: every saved script in one JSON file
+ *   {"format":"octokey-scripts","version":1,"exported":"<ISO>",
+ *    "scripts":[{"name":"...","body":"..."}, ...]}
+ * Import (pick one or many files):
+ *   - that same JSON format,
+ *   - a bare JSON array [{name, body}, ...] or a single {name, body},
+ *   - a plain .txt file = one script, named after the file.
+ * Import never overwrites: an exact duplicate (same name + steps) is
+ * skipped, a same-name script with different steps is added as "name (2)".
+ * Note: exports contain whatever you typed into scripts — passwords
+ * included — so treat the file like a password file. */
+const MAX_NAME = 80, MAX_BODY = 20000, MAX_IMPORT = 500;
+
+function exportScripts() {
+  if (!scripts.length) { toast('no scripts to export'); return; }
+  const data = {
+    format: 'octokey-scripts', version: 1,
+    exported: new Date().toISOString(),
+    scripts: scripts.map(s => ({name: s.name, body: s.body})),
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'octokey-scripts-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast('exported ' + scripts.length + ' script' + (scripts.length === 1 ? '' : 's'));
+}
+
+/* Pull {name, body} pairs out of one file's text; throws on bad JSON. */
+function parseScriptFile(fileName, text) {
+  const isJson = /\.json$/i.test(fileName) || /^\s*[\[{]/.test(text);
+  if (!isJson) {
+    return [{name: fileName.replace(/\.[^.]*$/, ''), body: text}];
+  }
+  const d = JSON.parse(text);
+  const list = Array.isArray(d) ? d
+             : Array.isArray(d && d.scripts) ? d.scripts
+             : (d && typeof d.body === 'string') ? [d] : null;
+  if (!list) throw new Error('no scripts in file');
+  return list;
+}
+
+function addImported(items) {
+  let added = 0, skipped = 0;
+  for (const it of items.slice(0, MAX_IMPORT)) {
+    if (!it || typeof it.body !== 'string') { skipped++; continue; }
+    let name = (typeof it.name === 'string' && it.name.trim()) ? it.name.trim() : 'Imported';
+    name = name.slice(0, MAX_NAME);
+    const body = it.body.slice(0, MAX_BODY);
+    if (scripts.some(s => s.name === name && s.body === body)) { skipped++; continue; }
+    if (scripts.some(s => s.name === name)) {
+      let n = 2;
+      while (scripts.some(s => s.name === name + ' (' + n + ')')) n++;
+      name = name + ' (' + n + ')';
+    }
+    scripts.push({id: uid(), name, body});
+    added++;
+  }
+  return {added, skipped};
+}
+
+const importFile = document.getElementById('importFile');
+document.getElementById('exportBtn').onclick = exportScripts;
+document.getElementById('importBtn').onclick = () => { importFile.value = ''; importFile.click(); };
+importFile.onchange = async () => {
+  let added = 0, skipped = 0, bad = 0;
+  for (const f of importFile.files) {
+    try {
+      const r = addImported(parseScriptFile(f.name, await f.text()));
+      added += r.added; skipped += r.skipped;
+    } catch (e) { bad++; }
+  }
+  if (added) { persist(); renderScriptList(); }
+  let msg = 'imported ' + added + ' script' + (added === 1 ? '' : 's');
+  if (skipped) msg += ', ' + skipped + ' duplicate' + (skipped === 1 ? '' : 's') + ' skipped';
+  if (bad) msg += ', ' + bad + ' file' + (bad === 1 ? '' : 's') + ' unreadable';
+  toast(msg);
 };
 
 /* ---------------- Touchpad (shared by Touchpad + Type tabs) ---------- */

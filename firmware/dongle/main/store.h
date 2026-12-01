@@ -24,5 +24,9 @@ esp_err_t store_save_pairing(const dongle_pairing_t *p);
 uint32_t store_get_epoch(void);
 void store_set_epoch(uint32_t epoch);
 
-/* Factory reset: erase pairing + epoch. */
+/* Wi-Fi channel the paired hub runs on (0 = unknown, use Kconfig default). */
+uint8_t store_get_channel(void);
+void store_set_channel(uint8_t ch);
+
+/* Factory reset: erase pairing + epoch + channel. */
 esp_err_t store_clear(void);

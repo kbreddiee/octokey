@@ -1,6 +1,26 @@
 # espkvm user guide — pairing & switching
 
-## Pairing a dongle
+## One-button pairing (Wi-Fi hubs: hub-dongle, hub-air, hub-tdeck)
+
+Plug the new dongle into its target machine and **short-press BOOT**.
+That's it — nothing to press on the hub.
+
+The dongle scans for the hub's Wi-Fi (`octokey` by default), joins it
+with the preset password (`octokey-air` by default), asks the hub to open
+its pairing window (`POST /api/pair`), runs the usual encrypted pairing
+handshake and then leaves the Wi-Fi again. It takes a few seconds; the
+LED blinks fast / the LCD says `PAIRING` meanwhile, then goes solid.
+
+- The dongle's `ESPKVM_HUB_SSID` / `ESPKVM_HUB_PASSWORD` (menuconfig →
+  espkvm dongle) must match the hub's `ESPKVM_AP_SSID` /
+  `ESPKVM_AP_PASSWORD`. If you change the hub's password, rebuild the
+  dongles with the same one.
+- The dongle learns the hub's channel during pairing, so the two no longer
+  have to be built with the same `ESPKVM_CHANNEL`.
+- If the Wi-Fi isn't found (e.g. an encoder hub with no Wi-Fi network),
+  the dongle falls back to the manual flow below for 15 s.
+
+## Pairing a dongle (manual)
 
 1. **Hub:** hold the encoder button for **3 seconds** → the OLED shows
    `PAIRING MODE`. The window stays open for 30 s (click to cancel).

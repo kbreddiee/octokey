@@ -18,6 +18,9 @@ menu "espkvm phone web UI (kvm_webui)"
     config ESPKVM_AP_MAX_CLIENTS
         int "Max simultaneous phone connections"
         range 1 4
-        default 2
+        default 3
+        help
+            Phones plus the one slot a dongle borrows for a few seconds
+            while it asks for one-button pairing (it leaves right after).
 
 endmenu

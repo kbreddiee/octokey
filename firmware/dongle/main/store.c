@@ -14,6 +14,7 @@ static nvs_handle_t s_nvs;
 #define NS        "espkvm"
 #define KEY_PAIR  "pair"
 #define KEY_EPOCH "hepoch"
+#define KEY_CHAN  "hchan"
 
 esp_err_t store_init(void)
 {
@@ -62,9 +63,27 @@ void store_set_epoch(uint32_t epoch)
     }
 }
 
+uint8_t store_get_channel(void)
+{
+    uint8_t ch = 0;
+    nvs_get_u8(s_nvs, KEY_CHAN, &ch);
+    return (ch >= 1 && ch <= 13) ? ch : 0;
+}
+
+void store_set_channel(uint8_t ch)
+{
+    if (ch < 1 || ch > 13 || ch == store_get_channel()) {
+        return;
+    }
+    if (nvs_set_u8(s_nvs, KEY_CHAN, ch) == ESP_OK) {
+        nvs_commit(s_nvs);
+    }
+}
+
 esp_err_t store_clear(void)
 {
     nvs_erase_key(s_nvs, KEY_PAIR);
     nvs_erase_key(s_nvs, KEY_EPOCH);
+    nvs_erase_key(s_nvs, KEY_CHAN);
     return nvs_commit(s_nvs);
 }

@@ -216,6 +216,24 @@ static esp_err_t logo_handler(httpd_req_t *req)
                            logo_png_end - logo_png_start);
 }
 
+/* POST /api/pair — one-button pairing. A dongle whose BOOT button was
+ * pressed joins this Wi-Fi with the preset password and calls this to open
+ * the pairing window, so nobody has to touch the hub. Being on the WPA2
+ * network is the authorisation, the same bar the phone UI's Pair button
+ * already sits behind. No-op if a window is already open (never restart a
+ * handshake that's in flight). */
+static esp_err_t api_pair_handler(httpd_req_t *req)
+{
+    if (!link_pairing_active()) {
+        ESP_LOGI(TAG, "pairing requested over Wi-Fi by a dongle");
+        link_start_pairing();
+        broadcast_toast("A dongle asked to pair");
+        broadcast_slots();
+    }
+    httpd_resp_set_type(req, "text/plain");
+    return httpd_resp_sendstr(req, "ok");
+}
+
 static esp_err_t ws_handler(httpd_req_t *req)
 {
     if (req->method == HTTP_GET) {
@@ -268,7 +286,11 @@ esp_err_t webui_init(void)
     };
     httpd_register_uri_handler(s_server, &index_uri);
     httpd_register_uri_handler(s_server, &logo_uri);
+    const httpd_uri_t pair_uri = {
+        .uri = "/api/pair", .method = HTTP_POST, .handler = api_pair_handler,
+    };
     httpd_register_uri_handler(s_server, &ws_uri);
+    httpd_register_uri_handler(s_server, &pair_uri);
 
     ESP_LOGI(TAG, "web UI up: connect to Wi-Fi \"%s\" then browse to "
              "http://192.168.4.1/", CONFIG_ESPKVM_AP_SSID);

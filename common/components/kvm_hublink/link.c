@@ -426,6 +426,13 @@ static void pairing_on_req(const link_msg_t *m)
     }
     esp_now_send(m->src, (uint8_t *)&c, sizeof(c));
     esp_now_send(m->src, (uint8_t *)&c, sizeof(c));   /* belt & braces */
+    /* esp_now_send() only queues the frame. Flipping the peer to
+     * encrypted straight away can catch the CONFIRMs still in the TX
+     * queue, so they leave LMK-encrypted and the dongle (which has no LMK
+     * yet) drops them: both sides then sit in "pairing" until timeout.
+     * Give the radio time to get them out first; the dongle waits 250 ms
+     * before sending DONE, so this stays well inside its budget. */
+    vTaskDelay(pdMS_TO_TICKS(60));
     set_peer(m->src, s_ps.lmk);
 
     memcpy(s_ps.mac, m->src, 6);

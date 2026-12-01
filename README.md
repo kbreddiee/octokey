@@ -73,8 +73,9 @@ computer over USB, and relays to the rest over encrypted ESP-NOW.
   ```
 - **Browser flashing** — the [web installer](docs/index.html) writes the
   firmware over WebSerial from desktop Chrome or Edge. No toolchain.
-- **Pairing in two button presses** — no MAC-address copy-pasting, no config
-  files. Tap Pair in the web UI, press BOOT on the new stick. Keys are
+- **Pairing in one button press** — no MAC-address copy-pasting, no config
+  files. Press BOOT on the new stick; it joins the hub's Wi-Fi with the
+  preset password and asks the hub to pair. Keys are
   derived fresh (X25519 → HKDF → AES) and persisted in NVS.
 - **Status screen on the stick** — the T-Dongle-S3's LCD shows the 0–9 slot
   bar (green = active, red = paired, grey = empty), the Wi-Fi name and URL,
@@ -93,8 +94,10 @@ computer over USB, and relays to the rest over encrypted ESP-NOW.
 3. **Connect** — join the `octokey` Wi-Fi network (default password
    `octokey-air` — **change it**, see [SECURITY.md](docs/SECURITY.md)) and
    browse to `http://192.168.4.1`.
-4. **Pair the rest** — flash the other sticks with `firmware/dongle`, tap
-   **Pair** in the web UI, press **BOOT** on each stick.
+4. **Pair the rest** — flash the other sticks with `firmware/dongle` and
+   press **BOOT** on each stick. It finds the hub's Wi-Fi, asks it to pair
+   and connects — nothing to press on the hub (see
+   [PAIRING.md](docs/PAIRING.md)).
 
 ## Hardware variants
 

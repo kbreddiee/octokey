@@ -4,6 +4,33 @@ menu "espkvm dongle"
         int "ESP-NOW Wi-Fi channel (must match the hub)"
         range 1 13
         default 1
+        help
+            Used until the first pairing. After that the dongle remembers
+            the hub's actual channel (sent inside the encrypted pairing
+            confirm), so a hub on another channel still works.
+
+    config ESPKVM_HUB_AUTOPAIR
+        bool "One-button pairing: BOOT joins the hub's Wi-Fi and asks it to pair"
+        default y
+        help
+            On a BOOT short-press the dongle scans for the hub's Wi-Fi
+            network, joins it with the preset password and asks the hub
+            (HTTP POST http://<gateway>/api/pair) to open its pairing
+            window, so nothing has to be pressed on the hub. Knowing the
+            Wi-Fi password is the authorisation, exactly like the phone
+            web UI. Once paired the dongle leaves the Wi-Fi again.
+            If the network isn't found, the dongle falls back to the
+            classic flow (open pairing on the hub yourself).
+            Works with Wi-Fi hubs (hub-dongle, hub-air, hub-tdeck).
+
+    if ESPKVM_HUB_AUTOPAIR
+        config ESPKVM_HUB_SSID
+            string "Hub Wi-Fi name (must match the hub's ESPKVM_AP_SSID)"
+            default "octokey"
+        config ESPKVM_HUB_PASSWORD
+            string "Hub Wi-Fi password (must match the hub's ESPKVM_AP_PASSWORD)"
+            default "octokey-air"
+    endif
 
     config ESPKVM_LED_GPIO
         int "Status LED GPIO (-1 = no plain LED)"
