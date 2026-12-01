@@ -85,6 +85,11 @@
   }
   .ewt-btn:hover { background: var(--primary-hover); }
   .ewt-btn:active { transform: scale(.98); }
+  .ewt-btn-alt { background: transparent; color: var(--primary);
+                 border: 1px solid var(--primary-line); padding: 11px 22px; font-size: 15px; }
+  .ewt-btn-alt:hover { background: var(--card); }
+  .classic { margin-top: 22px; padding-top: 18px; border-top: 1px dashed var(--primary-line); }
+  .classic p { margin: 0 0 14px; }
   .unsupported, .not-allowed {
     color: var(--warn); font-size: 14px; margin: 8px 0 0; text-align: left;
     background: var(--warn-soft); border: 1px solid var(--warn-line);
@@ -164,6 +169,21 @@
         ⚠️ This page must be served over <b>https</b> (or localhost) to access USB.
       </p>
     </esp-web-install-button>
+
+    <div class="classic">
+      <p><b>Classic hub</b> — the earlier behaviour: this stick is
+         <b>always the hub</b>. No 5-second Wi-Fi scan at boot, and it never
+         turns itself into a dongle. Use it if you only have one stick, or
+         if the auto-role version picks the wrong role.</p>
+      <esp-web-install-button manifest="./manifest-classic.json">
+        <button slot="activate" class="ewt-btn ewt-btn-alt">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Install Classic hub
+        </button>
+        <span slot="unsupported"></span>
+        <span slot="not-allowed"></span>
+      </esp-web-install-button>
+    </div>
   </div>
 
   <div class="card">

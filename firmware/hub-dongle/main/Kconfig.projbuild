@@ -21,6 +21,18 @@ menu "espkvm hub-dongle"
             hub-dongle itself types into). Rename per machine if you build
             several images, or just leave it.
 
+    config ESPKVM_AUTO_ROLE
+        bool "Auto-role: become a dongle if another hub is already running"
+        default y
+        help
+            On first boot, scan ~5 s for an existing OctoKey hub's Wi-Fi.
+            Found -> run as a plain dongle and pair with it; not found ->
+            run as the hub. Lets one image serve every stick.
+
+            Say N for the classic behaviour: this stick is ALWAYS the hub
+            (no boot-time scan, never turns into a dongle). The web
+            installer offers this as "Classic hub".
+
     config ESPKVM_BTN_GPIO
         int "Pairing button GPIO"
         default 0

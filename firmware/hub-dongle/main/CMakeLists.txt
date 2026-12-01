@@ -8,12 +8,16 @@ endif()
 # finds an existing OctoKey hub). The dongle sources are compiled in from
 # firmware/dongle unchanged; dongle_embed_ns.h renames their globals so
 # they don't collide with the hub's link_*/store_*/lcd_init.
+# CONFIG_ESPKVM_AUTO_ROLE=n ("Classic hub") leaves them out entirely.
 set(DONGLE_DIR "${CMAKE_CURRENT_LIST_DIR}/../../dongle/main")
-set(dongle_srcs "${DONGLE_DIR}/main.c" "${DONGLE_DIR}/link.c" "${DONGLE_DIR}/store.c")
-if(CONFIG_ESPKVM_LCD)
-    list(APPEND dongle_srcs "${DONGLE_DIR}/lcd.c")
+set(dongle_srcs "")
+if(CONFIG_ESPKVM_AUTO_ROLE)
+    set(dongle_srcs "${DONGLE_DIR}/main.c" "${DONGLE_DIR}/link.c" "${DONGLE_DIR}/store.c")
+    if(CONFIG_ESPKVM_LCD)
+        list(APPEND dongle_srcs "${DONGLE_DIR}/lcd.c")
+    endif()
+    list(APPEND srcs ${dongle_srcs})
 endif()
-list(APPEND srcs ${dongle_srcs})
 
 idf_component_register(
     SRCS ${srcs}
@@ -22,5 +26,7 @@ idf_component_register(
              nvs_flash esp_wifi esp_event esp_netif esp_timer lwip driver
 )
 
-set_source_files_properties(${dongle_srcs} PROPERTIES
-    COMPILE_OPTIONS "-include;${DONGLE_DIR}/dongle_embed_ns.h")
+if(dongle_srcs)
+    set_source_files_properties(${dongle_srcs} PROPERTIES
+        COMPILE_OPTIONS "-include;${DONGLE_DIR}/dongle_embed_ns.h")
+endif()

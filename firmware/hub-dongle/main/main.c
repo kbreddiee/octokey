@@ -109,6 +109,8 @@ static void button_task(void *arg)
 /* Auto-role                                                          */
 /* ------------------------------------------------------------------ */
 
+#if CONFIG_ESPKVM_AUTO_ROLE
+
 static uint8_t role_get(void)
 {
     uint8_t r = ROLE_UNSET;
@@ -179,6 +181,7 @@ static uint8_t decide_role(void)
     role_set(role);
     return role;
 }
+#endif /* CONFIG_ESPKVM_AUTO_ROLE */
 
 void app_main(void)
 {
@@ -192,10 +195,12 @@ void app_main(void)
     /* USB before Wi-Fi: enumerate as a keyboard ASAP (BIOS menus!). */
     ESP_ERROR_CHECK(usb_dev_init());
 
+#if CONFIG_ESPKVM_AUTO_ROLE
     if (decide_role() == ROLE_DONGLE) {
         dongle_app_start();   /* plain dongle: auto-pairs, then forwards */
         return;
     }
+#endif
 
     ESP_ERROR_CHECK(store_init());
 

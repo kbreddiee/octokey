@@ -1,0 +1,5 @@
+# "Classic hub" overlay, layered on sdkconfig.defaults by the Pages build:
+#   idf.py -B build-classic -D SDKCONFIG=build-classic/sdkconfig \
+#          -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.classic" build
+# The stick is always the hub — no boot-time scan, never becomes a dongle.
+CONFIG_ESPKVM_AUTO_ROLE=n

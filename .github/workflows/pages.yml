@@ -15,6 +15,7 @@ on:
     paths:
       - "docs/**"
       - "firmware/hub-dongle/**"
+      - "firmware/dongle/**"
       - "common/components/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
@@ -36,6 +37,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # "Classic hub" = the same project with auto-role off (always the
+      # hub, no boot scan). Built from a sibling copy with the overlay
+      # appended to its defaults, so the two builds can't share state.
+      - name: Prepare classic-hub project copy
+        run: |
+          cp -r firmware/hub-dongle firmware/hub-dongle-classic
+          cat firmware/hub-dongle/sdkconfig.classic \
+            >> firmware/hub-dongle-classic/sdkconfig.defaults
+
+      - name: Build classic hub firmware (ESP-IDF v5.2)
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.2.2
+          target: esp32s3
+          path: firmware/hub-dongle-classic
+          command: >
+            idf.py build &&
+            cd build &&
+            esptool.py --chip esp32s3 merge_bin
+            -o octokey-hub-classic.bin @flash_args
+
       - name: Build hub-dongle firmware (ESP-IDF v5.2)
         uses: espressif/esp-idf-ci-action@v1
         with:
@@ -52,20 +74,22 @@ jobs:
         run: |
           mkdir -p docs/firmware
           cp firmware/hub-dongle/build/octokey-hub-dongle.bin docs/firmware/
+          cp firmware/hub-dongle-classic/build/octokey-hub-classic.bin docs/firmware/
           ls -l docs/firmware/
 
-      - name: Check the manifest points at a real file
+      - name: Check the manifests point at real files
         run: |
           python3 - <<'PY'
           import json, os, sys
-          m = json.load(open('docs/manifest.json'))
-          for build in m['builds']:
-              for part in build['parts']:
-                  p = os.path.join('docs', part['path'])
-                  if not os.path.exists(p):
-                      sys.exit(f'manifest references missing file: {p}')
-                  print(f"ok {part['path']} @ {part['offset']:#x} "
-                        f"({os.path.getsize(p)} bytes)")
+          for mf in ('docs/manifest.json', 'docs/manifest-classic.json'):
+              m = json.load(open(mf))
+              for build in m['builds']:
+                  for part in build['parts']:
+                      p = os.path.join('docs', part['path'])
+                      if not os.path.exists(p):
+                          sys.exit(f'{mf} references missing file: {p}')
+                      print(f"ok {mf}: {part['path']} @ {part['offset']:#x} "
+                            f"({os.path.getsize(p)} bytes)")
           PY
 
       - uses: actions/upload-pages-artifact@v3
