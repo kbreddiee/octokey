@@ -28,5 +28,10 @@ void store_set_epoch(uint32_t epoch);
 uint8_t store_get_channel(void);
 void store_set_channel(uint8_t ch);
 
+/* "Don't auto-pair at boot" — set when the hub explicitly forgot us, so a
+ * forgotten dongle doesn't immediately pair itself back. BOOT clears it. */
+bool store_get_noauto(void);
+void store_set_noauto(bool on);
+
 /* Factory reset: erase pairing + epoch + channel. */
 esp_err_t store_clear(void);

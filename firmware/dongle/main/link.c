@@ -26,6 +26,7 @@
 #include "esp_timer.h"
 #include "esp_log.h"
 #include "esp_system.h"
+#include "nvs_flash.h"
 
 #if CONFIG_ESPKVM_HUB_AUTOPAIR
 #include "freertos/event_groups.h"
@@ -84,7 +85,13 @@ static uint8_t s_channel = CONFIG_ESPKVM_CHANNEL;
 #define EVT_DISCONN  BIT1
 #define JOIN_TIMEOUT_MS  10000
 #define HTTP_TIMEOUT_S   3
+/* An unpaired dongle pairs itself: first try right after boot (no button
+ * needed), then retries while it stays unpaired, e.g. hub plugged in
+ * later. Stopped by store_get_noauto() after the hub forgot us. */
+#define AUTOPAIR_FIRST_MS  1500
+#define AUTOPAIR_RETRY_MS  20000
 
+static int64_t s_next_autopair_us;   /* 0 = no automatic attempt pending */
 static EventGroupHandle_t s_evg;
 static esp_netif_t *s_sta_netif;
 static bool s_sta_joined;
@@ -331,6 +338,12 @@ static void pairing_abort(const char *why)
         s_state = DLINK_RUN;
     } else {
         s_state = DLINK_UNPAIRED;
+#if CONFIG_ESPKVM_HUB_AUTOPAIR
+        if (!store_get_noauto()) {
+            s_next_autopair_us = esp_timer_get_time()
+                               + (int64_t)AUTOPAIR_RETRY_MS * 1000;
+        }
+#endif
     }
 }
 
@@ -515,6 +528,7 @@ static void handle_data(int type, const rx_item_t *it)
         } else if (p.op == KVM_CTL_UNPAIR) {
             ESP_LOGW(TAG, "hub requested unpair — wiping and rebooting");
             store_clear();
+            store_set_noauto(true);   /* stay forgotten until BOOT */
             esp_restart();
         }
         /* KVM_CTL_PING needs no action: the MAC-layer ACK the radio
@@ -543,6 +557,14 @@ static void link_task(void *arg)
             s_pairing_requested = false;
             pairing_begin();
         }
+#if CONFIG_ESPKVM_HUB_AUTOPAIR
+        else if (s_state == DLINK_UNPAIRED && s_next_autopair_us &&
+                 now >= s_next_autopair_us) {
+            s_next_autopair_us = 0;   /* re-armed by pairing_abort() */
+            ESP_LOGI(TAG, "unpaired — looking for the hub on my own");
+            pairing_begin();
+        }
+#endif
 
         if (got) {
             int type = kvm_pkt_validate(it.data, it.len);
@@ -608,6 +630,13 @@ esp_err_t link_init(void)
         ESP_LOGI(TAG, "paired (slot %u), running", s_pair.slot);
     } else {
         s_state = DLINK_UNPAIRED;
+#if CONFIG_ESPKVM_HUB_AUTOPAIR
+        if (!store_get_noauto()) {
+            s_next_autopair_us = esp_timer_get_time()
+                               + (int64_t)AUTOPAIR_FIRST_MS * 1000;
+            ESP_LOGI(TAG, "unpaired — will find and pair with the hub");
+        } else
+#endif
         ESP_LOGI(TAG, "unpaired — press BOOT while the hub is in pairing mode");
     }
 
@@ -622,13 +651,22 @@ dlink_state_t link_state(void)
 
 void link_start_pairing(void)
 {
+#if CONFIG_ESPKVM_HUB_AUTOPAIR
+    store_set_noauto(false);   /* a human asked: auto-pairing is back on */
+#endif
     s_pairing_requested = true;
 }
 
 void link_factory_reset(void)
 {
     ESP_LOGW(TAG, "factory reset");
+#if ESPKVM_DONGLE_EMBEDDED
+    /* Auto-role build: wipe everything incl. the saved hub/dongle role, so
+     * the stick decides afresh (scan for a hub, else become one). */
+    nvs_flash_erase();
+#else
     store_clear();
+#endif
     esp_restart();
 }
 

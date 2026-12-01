@@ -15,6 +15,7 @@ static nvs_handle_t s_nvs;
 #define KEY_PAIR  "pair"
 #define KEY_EPOCH "hepoch"
 #define KEY_CHAN  "hchan"
+#define KEY_NOAUTO "noauto"
 
 esp_err_t store_init(void)
 {
@@ -80,10 +81,31 @@ void store_set_channel(uint8_t ch)
     }
 }
 
+bool store_get_noauto(void)
+{
+    uint8_t v = 0;
+    nvs_get_u8(s_nvs, KEY_NOAUTO, &v);
+    return v != 0;
+}
+
+void store_set_noauto(bool on)
+{
+    if (on == store_get_noauto()) {
+        return;
+    }
+    if (on) {
+        nvs_set_u8(s_nvs, KEY_NOAUTO, 1);
+    } else {
+        nvs_erase_key(s_nvs, KEY_NOAUTO);
+    }
+    nvs_commit(s_nvs);
+}
+
 esp_err_t store_clear(void)
 {
     nvs_erase_key(s_nvs, KEY_PAIR);
     nvs_erase_key(s_nvs, KEY_EPOCH);
     nvs_erase_key(s_nvs, KEY_CHAN);
+    nvs_erase_key(s_nvs, KEY_NOAUTO);
     return nvs_commit(s_nvs);
 }

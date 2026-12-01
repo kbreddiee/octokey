@@ -1,9 +1,29 @@
 # espkvm user guide — pairing & switching
 
+## Zero-button setup (T-Dongle-S3 sticks flashed from the web page)
+
+Every stick gets the same firmware and picks its own job on first boot:
+
+1. Plug in the first stick. It looks ~5 s for an `octokey` Wi-Fi, finds
+   none, and **becomes the hub** (starts the hotspot + phone web UI).
+2. Plug in the next stick (any computer in range). It finds `octokey`,
+   **becomes a dongle and pairs itself** — no buttons anywhere.
+3. Repeat for up to 9 more.
+
+The role is remembered across reboots. To change it, hold BOOT 5 s
+(factory reset) — the stick decides again on the next boot. Plug the hub
+in first; if two fresh sticks power up at the same moment, one may need a
+factory reset.
+
+An unpaired dongle keeps looking for the hub every ~20 s, so the order
+you plug things in doesn't strictly matter. A dongle you "Forget" in the
+web UI stays unpaired until you press its BOOT button.
+
 ## One-button pairing (Wi-Fi hubs: hub-dongle, hub-air, hub-tdeck)
 
-Plug the new dongle into its target machine and **short-press BOOT**.
-That's it — nothing to press on the hub.
+Plug the new dongle into its target machine — it pairs on its own at
+boot. If it was forgotten earlier, **short-press BOOT**. Nothing to press
+on the hub.
 
 The dongle scans for the hub's Wi-Fi (`octokey` by default), joins it
 with the preset password (`octokey-air` by default), asks the hub to open

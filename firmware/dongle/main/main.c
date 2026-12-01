@@ -12,6 +12,7 @@
  *   long blink (0.5 Hz)— paired but USB not mounted / host suspended
  *
  * BOOT button: short press = enter pairing mode, hold 5 s = factory reset.
+ * Unpaired dongles also pair themselves at boot (CONFIG_ESPKVM_HUB_AUTOPAIR).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -24,6 +25,7 @@
 #include "store.h"
 #include "usb_dev.h"
 #include "link.h"
+#include "dongle_app.h"
 #if CONFIG_ESPKVM_LCD
 #include "lcd.h"
 #endif
@@ -108,12 +110,12 @@ static void led_task(void *arg)
 }
 #endif /* CONFIG_ESPKVM_LED_GPIO >= 0 */
 
-void app_main(void)
+/* Everything after USB bring-up. Split out of app_main so the hub-dongle
+ * auto-role firmware can start this same dongle stack when its boot-time
+ * scan finds an existing hub (see firmware/hub-dongle/main/main.c). */
+void dongle_app_start(void)
 {
     ESP_ERROR_CHECK(store_init());
-
-    /* USB before Wi-Fi: enumerate as a keyboard ASAP. */
-    ESP_ERROR_CHECK(usb_dev_init());
     ESP_ERROR_CHECK(link_init());
 
     xTaskCreate(button_task, "btn", 3072, NULL, 5, NULL);
@@ -128,3 +130,12 @@ void app_main(void)
 
     ESP_LOGI(TAG, "espkvm dongle ready");
 }
+
+#if !ESPKVM_DONGLE_EMBEDDED
+void app_main(void)
+{
+    /* USB before Wi-Fi: enumerate as a keyboard ASAP. */
+    ESP_ERROR_CHECK(usb_dev_init());
+    dongle_app_start();
+}
+#endif
